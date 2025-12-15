@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feliz Natal, Meu Amor!</title>
+    
+    <!-- Mapas Gratuitos (Leaflet & OSRM) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    
+    <!-- Ícones -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Google Fonts (Para um toque mais romântico) -->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root { 
+            --primary: #e11d48; /* Vermelho Paixão */
+            --accent: #f59e0b; /* Dourado */
+            --bg: #fff1f2; /* Fundo rosado bem leve */
+            --card-bg: #ffffff;
+            --text: #881337;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Nunito', sans-serif; }
+        body { background-color: var(--bg); color: #1e293b; padding-bottom: 60px; }
+        
+        .leaflet-routing-container { display: none !important; }
+
+        /* Hero Section (O Presente) */
+        .hero {
+            background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+            color: white;
+            padding: 2rem 1rem 3rem 1rem;
+            text-align: center;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            box-shadow: 0 10px 30px -10px rgba(225, 29, 72, 0.5);
+            margin-bottom: -20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .hero h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 2.2rem;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.1);
+        }
+
+        .hero p {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+        }
+
+        .gift-reveal {
+            background: white;
+            color: var(--primary);
+            padding: 1rem;
+            border-radius: 16px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            display: inline-block;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transform: rotate(-2deg);
+            max-width: 90%;
+        }
+
+        /* Mapa */
+        #map-container {
+            margin: 2rem 1rem 1rem 1rem; 
+            height: 350px; 
+            border-radius: 20px; 
+            overflow: hidden;
+            box-shadow: 0 10px 20px -5px rgba(0,0,0,0.1); 
+            border: 4px solid white; 
+            position: relative;
+            z-index: 5;
+        }
+        #map { height: 100%; width: 100%; }
+
+        /* Timeline de Dias */
+        .day-section {
+            padding: 0 1rem;
+            margin-top: 2rem;
+        }
+
+        .day-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 1rem;
+            padding-left: 0.5rem;
+        }
+        
+        .day-badge {
+            background: var(--primary);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 800;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 5px rgba(225, 29, 72, 0.3);
+        }
+
+        .day-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        /* Cartões de Atividade */
+        .activity-list {
+            position: relative;
+            padding-left: 1rem;
+        }
+        
+        .activity-list::before {
+            content: '';
+            position: absolute;
+            left: 1.8rem;
+            top: 10px;
+            bottom: 10px;
+            width: 2px;
+            background: #fecdd3; /* Rosa claro */
+            z-index: 0;
+        }
+
+        .stop-card {
+            background: white;
+            border-radius: 16px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            border: 1px solid #fff1f2;
+        }
+
+        .card-header {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .stop-icon { 
+            width: 32px; height: 32px; 
+            background: #ffe4e6; 
+            color: var(--primary);
+            border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; flex-shrink: 0;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .stop-content h3 { font-size: 1rem; font-weight: 800; color: #334155; margin-bottom: 4px; }
+        .stop-content p { font-size: 0.9rem; color: #64748b; line-height: 1.5; margin-bottom: 8px; }
+        
+        .map-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.75rem;
+            color: var(--primary);
+            font-weight: 700;
+            text-decoration: none;
+            background: #fff1f2;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+        .map-link:hover { background: #ffe4e6; }
+
+        /* Polaroid da Foto */
+        .polaroid-container {
+            margin: 3rem 1rem;
+            display: flex;
+            justify-content: center;
+        }
+        
+        .polaroid {
+            background: white;
+            padding: 12px 12px 50px 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            transform: rotate(-3deg);
+            width: 100%;
+            max-width: 300px;
+            position: relative;
+        }
+        
+        /* Simula fita adesiva */
+        .tape {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 30px;
+            background: rgba(255,255,255,0.6);
+            border: 1px solid rgba(0,0,0,0.1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .polaroid-img-box {
+            background-color: #f8fafc;
+            aspect-ratio: 4/5;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed #cbd5e1;
+            color: #94a3b8;
+            overflow: hidden;
+        }
+        
+        .polaroid-caption {
+            font-family: 'Dancing Script', cursive;
+            font-size: 1.5rem;
+            text-align: center;
+            margin-top: 15px;
+            color: var(--text);
+        }
+
+        /* Dica flutuante do mapa */
+        .map-hint {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255,255,255,0.9);
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            z-index: 100;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="hero">
+        <h1>Feliz Natal para A Melhor Esposa do Mundo! ❤️</h1>
+        <p>Prepare as malas, meu amor...</p>
+        <div class="gift-reveal">
+            SEU PRESENTE É UMA VIAGEM PARA JERICOACOARA COM O AMOR DA SUA VIDA! 🏖️🎁
+        </div>
+    </div>
+
+    <!-- Seção do Mapa (A Chegada) -->
+    <div id="map-container">
+        <div class="map-hint"><i class="ph ph-hand-pointing"></i> Arraste os pinos para ajustar</div>
+        <div id="map"></div>
+    </div>
+
+    <!-- DIÁRIO / ROTEIRO -->
+    
+    <!-- DIA 26 -->
+    <div class="day-section">
+        <div class="day-header">
+            <div class="day-badge">DIA 26</div>
+            <div class="day-title">A Chegada & Litoral Leste</div>
+        </div>
+        
+        <div class="activity-list" id="list-day-26">
+            <!-- Preenchido via JS -->
+        </div>
+    </div>
+
+    <!-- DIA 27 -->
+    <div class="day-section">
+        <div class="day-header">
+            <div class="day-badge">DIA 27 • SÁBADO</div>
+            <div class="day-title">Litoral Oeste (Aventura!)</div>
+        </div>
+        <div class="activity-list" id="list-day-27"></div>
+    </div>
+
+    <!-- DIA 28 -->
+    <div class="day-section">
+        <div class="day-header">
+            <div class="day-badge">DIA 28 • DOMINGO</div>
+            <div class="day-title">Até logo, Paraíso</div>
+        </div>
+        <div class="activity-list" id="list-day-28">
+             <div class="stop-card">
+                <div class="card-header">
+                    <div class="stop-icon"><i class="ph ph-house-line"></i></div>
+                    <div class="stop-content">
+                        <h3>Retorno para Casa</h3>
+                        <p>Hora de voltar com a bagagem cheia de memórias lindas. Te amo!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOTO DO CASAL -->
+    <div class="polaroid-container">
+        <div class="polaroid">
+            <div class="tape"></div>
+            <div class="polaroid-img-box">
+                <i class="ph ph-heart" style="font-size: 3rem; margin-bottom: 10px; color: #fda4af;"></i>
+                <span style="font-size: 0.9rem; text-align: center; padding: 0 20px;">(Espaço para nossa foto em Jeri)</span>
+            </div>
+            <div class="polaroid-caption">Nós dois em Jeri ❤️</div>
+        </div>
+    </div>
+
+    <script>
+        // --- DADOS DO ROTEIRO ---
+        
+        // 1. DADOS DA VIAGEM DE CARRO (Para o Mapa)
+        // Você pode ajustar as coordenadas aqui
+        const mapPoints = [
+            { lat: -3.7335, lng: -38.5135 }, // Casa (Av Dom Manuel)
+            { lat: -3.2796, lng: -39.1624 }, // Tapioca Paraipaba
+            { lat: -2.8802, lng: -40.5122 }, // Jijoca
+            { lat: -2.7968, lng: -40.5132 }  // Villa das Palmeiras
+        ];
+
+        // 2. PROGRAMAÇÃO DO DIA 26 (Viagem + Passeio Leste)
+        const day26Data = [
+            {
+                title: "Saída de Casa",
+                desc: "05:30 da manhã. Começa nossa aventura! 🚗",
+                icon: "ph-car",
+                link: null
+            },
+            {
+                title: "Café em Paraipaba",
+                desc: "Parada estratégica na 'Tapioca na Estrada'.",
+                icon: "ph-coffee",
+                link: "https://www.google.com/maps/search/?api=1&query=Tapioca+na+Estrada+Paraipaba"
+            },
+            {
+                title: "Chegada na Pousada",
+                desc: "Villa das Palmeiras. Check-in e preparar para o passeio!",
+                icon: "ph-suitcase",
+                link: "https://www.google.com/maps/search/?api=1&query=Villa+das+Palmeiras+Jericoacoara"
+            },
+            {
+                title: "Árvore da Preguiça",
+                desc: "Primeira parada do passeio Leste. Aquela árvore famosa inclinada pelos ventos.",
+                icon: "ph-tree-palm",
+                link: "https://www.google.com/maps/search/?api=1&query=Árvore+da+Preguiça+Jericoacoara"
+            },
+            {
+                title: "Praia do Preá",
+                desc: "Vila tranquila com artesanato e o letreiro 'Eu ❤️ Preá'.",
+                icon: "ph-camera",
+                link: "https://www.google.com/maps/search/?api=1&query=Praia+do+Preá"
+            },
+            {
+                title: "Buraco Azul Caiçara",
+                desc: "Lagoa azul turquesa incrível! (Entrada R$30). Parada de 1h.",
+                icon: "ph-drop",
+                link: "https://www.google.com/maps/search/?api=1&query=Buraco+Azul+Caiçara"
+            },
+            {
+                title: "Lagun Beach Club",
+                desc: "Beach club badalado para relaxar nas redes e tomar drinks.",
+                icon: "ph-martini",
+                link: "https://www.google.com/maps/search/?api=1&query=Lagun+Beach+Club+Jericoacoara"
+            },
+            {
+                title: "Lagoa do Paraíso",
+                desc: "A principal atração! Águas cristalinas e redes na água. Almoço no Alchymist.",
+                icon: "ph-sun",
+                link: "https://www.google.com/maps/search/?api=1&query=Lagoa+do+Paraíso+Jericoacoara"
+            },
+            {
+                title: "Dunas do Parque Nacional",
+                desc: "Última parada para fotos incríveis nas dunas.",
+                icon: "ph-mountains",
+                link: "https://www.google.com/maps/search/?api=1&query=Duna+do+Pôr+do+Sol+Jericoacoara"
+            }
+        ];
+
+        // 3. PROGRAMAÇÃO DO DIA 27 (Passeio Oeste)
+        const day27Data = [
+            {
+                title: "Travessia Rio Guriú",
+                desc: "Começamos com a balsa e vistas lindas do encontro do rio com o mar.",
+                icon: "ph-boat",
+                link: "https://www.google.com/maps/search/?api=1&query=Rio+Guriú+Jericoacoara"
+            },
+            {
+                title: "Mangue Seco",
+                desc: "Cenário de raízes aéreas e areia branca. Perfeito para fotos.",
+                icon: "ph-plant",
+                link: "https://www.google.com/maps/search/?api=1&query=Mangue+Seco+Guriú"
+            },
+            {
+                title: "Dunas de Tatajuba",
+                desc: "Emoção total! Dunas de 30m, toboáguas e tirolesas (opcional).",
+                icon: "ph-flag",
+                link: "https://www.google.com/maps/search/?api=1&query=Dunas+de+Tatajuba"
+            },
+            {
+                title: "Lagoa da Tatajuba",
+                desc: "Relaxar nas redes, stand-up paddle e almoço em barracas típicas.",
+                icon: "ph-fish",
+                link: "https://www.google.com/maps/search/?api=1&query=Lagoa+da+Tatajuba"
+            }
+        ];
+
+        // --- FUNÇÕES DE RENDERIZAÇÃO ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            renderActivities('list-day-26', day26Data);
+            renderActivities('list-day-27', day27Data);
+        });
+
+        // 1. Renderiza o Mapa (Apenas rota de chegada para não poluir)
+        function initMap() {
+            const map = L.map('map').setView(mapPoints[0], 9);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+
+            // Marcadores Arrastáveis
+            const markers = [];
+            const labels = ["Casa", "Café", "Jijoca", "Pousada"];
+            const colors = ["#3b82f6", "#f97316", "#10b981", "#e11d48"];
+
+            mapPoints.forEach((coords, i) => {
+                const marker = L.marker(coords, {
+                    draggable: true,
+                    icon: createIcon(colors[i])
+                }).addTo(map).bindPopup(labels[i]);
+                
+                // Recalcula rota ao arrastar
+                marker.on('dragend', function(event) {
+                    const position = marker.getLatLng();
+                    mapPoints[i] = { lat: position.lat, lng: position.lng };
+                    routingControl.setWaypoints(mapPoints.map(p => L.latLng(p)));
+                });
+            });
+
+            // Rota
+            const routingControl = L.Routing.control({
+                waypoints: mapPoints.map(p => L.latLng(p)),
+                router: L.Routing.osrmv1({ serviceUrl: 'https://router.project-osrm.org/route/v1' }),
+                lineOptions: { styles: [{ color: '#e11d48', weight: 5, opacity: 0.8 }] }, // Linha vermelha
+                createMarker: () => null,
+                addWaypoints: false,
+                draggableWaypoints: false,
+                fitSelectedRoutes: true
+            }).addTo(map);
+        }
+
+        function createIcon(color) {
+            return L.divIcon({
+                className: 'custom-pin',
+                html: `<div style="background:${color}; width:20px; height:20px; border:3px solid white; border-radius:50%; box-shadow:0 3px 5px rgba(0,0,0,0.3);"></div>`,
+                iconSize: [20, 20]
+            });
+        }
+
+        // 2. Renderiza Listas de Atividades
+        function renderActivities(elementId, data) {
+            const container = document.getElementById(elementId);
+            let html = '';
+            
+            data.forEach(item => {
+                const linkHtml = item.link 
+                    ? `<a href="${item.link}" target="_blank" class="map-link"><i class="ph ph-map-pin"></i> Ver no Mapa</a>` 
+                    : '';
+
+                html += `
+                    <div class="stop-card">
+                        <div class="card-header">
+                            <div class="stop-icon"><i class="ph ${item.icon}"></i></div>
+                            <div class="stop-content">
+                                <h3>${item.title}</h3>
+                                <p>${item.desc}</p>
+                                ${linkHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+    </script>
+</body>
+</html>
